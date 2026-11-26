@@ -1,0 +1,12 @@
+﻿# Archivos de VS Code y del sistema
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Supabase CLI (temporales)
+supabase/.temp/
+supabase/.branches/
+
+# Nunca subir claves secretas
+.env
+*.secret
