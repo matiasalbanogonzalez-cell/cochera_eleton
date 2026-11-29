@@ -12,6 +12,15 @@ export async function guardarAjustes(input: unknown): Promise<Resultado> {
   const p = ajustesInput.safeParse(input);
   if (!p.success) return errorDeValidacion(p.error);
   const { error } = await a.supabase.from('config').update(p.data).eq('id', 1);
+  if (error && /hora_salida/.test(error.message)) {
+    // La base todavía no tiene la columna (falta correr la migración): se guarda lo demás igual.
+    const { hora_salida: _omitida, ...resto } = p.data;
+    void _omitida;
+    const r2 = await a.supabase.from('config').update(resto).eq('id', 1);
+    if (r2.error) return fallo(mensajeError(r2.error));
+    refresh();
+    return fallo('Se guardó todo menos la hora de salida: falta actualizar la base (migración 20261129).');
+  }
   if (error) return fallo(mensajeError(error));
   refresh();
   return { ok: true };

@@ -4,7 +4,8 @@ import { useMemo, useState, useTransition } from 'react';
 import { cambiarEstado } from '@/app/actions/reservas';
 import { autosEnPasillo, nombrePasillo } from '@/lib/dominio/pasillos';
 import { bloqueadasFijas, cocheras, distribucionReal } from '@/lib/dominio/plano';
-import { esBloqueo, esSuite, esVigente, habTexto, money, ocupacion, saldo } from '@/lib/dominio/reservas';
+import { fmtCorta } from '@/lib/dominio/fechas';
+import { esBloqueo, esSuite, esVigente, habTexto, money, ocupacion, pendientesDeSalida, presentes, saldo } from '@/lib/dominio/reservas';
 import type { PasilloId, Reserva } from '@/lib/types';
 import { useApp } from '../AppProvider';
 import { BotonPlanilla } from './BotonPlanilla';
@@ -43,31 +44,45 @@ function Lista({ titulo, lista, vacio, extra }: { titulo: string; lista: Reserva
 
 /** Plano con la distribución real de la cochera: columna izquierda, pasillo central y bloques con sus pasillos. */
 export function Plano() {
-  const { datos, dia, can, setNota } = useApp();
+  const { datos, dia, hoy, can, setNota, estadoSalidaDe } = useApp();
   const { config, reservas } = datos;
   const [, iniciar] = useTransition();
   const [saliendo, setSaliendo] = useState<string | null>(null);
 
   const ocupadas = useMemo(() => ocupacion(reservas, dia), [reservas, dia]);
+  // Hoy también se dibujan los autos que ya debían salir y siguen en la cochera (van primero).
+  const enLaCochera = useMemo(() => presentes(reservas, dia, hoy), [reservas, dia, hoy]);
   const porLugar = useMemo(() => {
     const m = new Map<string, Reserva>();
-    ocupadas.forEach((r) => !r.pasillo && r.cochera && !m.has(r.cochera) && m.set(r.cochera, r));
+    enLaCochera.forEach((r) => !r.pasillo && r.cochera && !m.has(r.cochera) && m.set(r.cochera, r));
     return m;
-  }, [ocupadas]);
+  }, [enLaCochera]);
+  // Si a una cochera con un auto sin salida le toca otro ingreso hoy, se avisa en la tarjeta.
+  const siguientePorLugar = useMemo(() => {
+    const m = new Map<string, Reserva>();
+    ocupadas.forEach((r) => {
+      const actual = !r.pasillo && r.cochera ? porLugar.get(r.cochera) : undefined;
+      if (actual && actual.id !== r.id && !m.has(r.cochera!)) m.set(r.cochera!, r);
+    });
+    return m;
+  }, [ocupadas, porLugar]);
   const enPasillo = useMemo(() => {
     const m = new Map<PasilloId, Reserva[]>();
-    autosEnPasillo(reservas, dia).forEach((r) => m.set(r.pasillo!, [...(m.get(r.pasillo!) ?? []), r]));
+    autosEnPasillo(reservas, dia, hoy).forEach((r) => m.set(r.pasillo!, [...(m.get(r.pasillo!) ?? []), r]));
     return m;
-  }, [reservas, dia]);
+  }, [reservas, dia, hoy]);
 
   const d = distribucionReal(config);
   const fijas = bloqueadasFijas(config);
   const todas = new Set(cocheras(config));
-  const stall = (l: string) => <Stall key={l} lugar={l} reserva={porLugar.get(l)} bloqueadaFija={fijas.has(l)} />;
+  const stall = (l: string) => <Stall key={l} lugar={l} reserva={porLugar.get(l)} siguiente={siguientePorLugar.get(l)} bloqueadaFija={fijas.has(l)} />;
   const pasilloDerecha: PasilloId[] = ['1', '2', '3'];
 
   const entran = reservas.filter((r) => esVigente(r) && !esBloqueo(r) && r.checkin === dia);
-  const salen = reservas.filter((r) => esVigente(r) && !esBloqueo(r) && !esSuite(r) && r.checkout === dia);
+  const salenHoy = reservas.filter((r) => esVigente(r) && !esBloqueo(r) && !esSuite(r) && r.checkout === dia);
+  // Hoy se suman los que debían salir otro día y nadie les dio salida (primero, más antiguos arriba).
+  const vencidos = dia === hoy ? pendientesDeSalida(reservas, hoy).filter((r) => r.checkout < hoy).sort((a, b) => a.checkout.localeCompare(b.checkout)) : [];
+  const salen = [...vencidos, ...salenHoy];
   const sinCochera = ocupadas.filter((r) => !esBloqueo(r) && !r.pasillo && (!r.cochera || !todas.has(r.cochera)));
 
   const darSalida = (r: Reserva) => {
@@ -88,6 +103,8 @@ export function Plano() {
           <span><i className="dot b" />Bloqueada</span>
           <span><i className="dot r" />Reservada suite</span>
           <span><i className="dot pz" />Pasillo</span>
+          <span><i className="dot dsal" />Debe salir hoy</span>
+          <span><i className="dot dven" />Demorado / vencido</span>
           <span><i className="dot dnota" />Tiene notas</span>
         </div>
       </div>
@@ -123,11 +140,15 @@ export function Plano() {
           vacio="Sin salidas."
           extra={(r) =>
             r.estado === 'activa' ? (
-              can('salida') && (
-                <button className="mini" disabled={saliendo === r.id} onClick={() => darSalida(r)}>
-                  {saliendo === r.id ? 'Guardando…' : 'Dar salida'}
-                </button>
-              )
+              <>
+                {estadoSalidaDe(r) === 'vencido' && <span className="pill venc">Debía salir {fmtCorta(r.checkout)}</span>}
+                {estadoSalidaDe(r) === 'demorado' && <span className="pill dem">Demorado</span>}
+                {can('salida') && (
+                  <button className="mini" disabled={saliendo === r.id} onClick={() => darSalida(r)}>
+                    {saliendo === r.id ? 'Guardando…' : 'Dar salida'}
+                  </button>
+                )}
+              </>
             ) : (
               <span className="pill fin">Salió</span>
             )

@@ -50,6 +50,7 @@ export const ajustesInput = z.object({
   plano: texto(4000).min(1, 'El plano no puede quedar vacío.'),
   reservadas: texto(500),
   suites: texto(200),
+  hora_salida: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Hora de salida inválida.'),
 });
 
 export const moverInput = z.object({

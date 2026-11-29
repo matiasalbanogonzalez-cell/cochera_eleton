@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState, useTransition } from 'react';
 import { cambiarEstado, eliminarReserva, guardarReserva, historialReserva } from '@/app/actions/reservas';
 import { accionLegible, detalleLegible } from '@/lib/dominio/auditoria';
-import { fmtFechaHora, noches, sumarDias } from '@/lib/dominio/fechas';
+import { fmtCorta, fmtFechaHora, noches, sumarDias } from '@/lib/dominio/fechas';
 import { bloqueadasFijas, suites as listaSuites } from '@/lib/dominio/plano';
 import { nombrePasillo } from '@/lib/dominio/pasillos';
-import { conflictos, esBloqueo, esSuite, habituales, habTexto, money, total, ultimoIngreso, validarReserva } from '@/lib/dominio/reservas';
+import { conflictos, esBloqueo, esSuite, habituales, habTexto, money, pendientesDeSalida, total, ultimoIngreso, validarReserva } from '@/lib/dominio/reservas';
 import { MEDIOS, type Auditoria, type Reserva, type Tipo } from '@/lib/types';
 import { useApp, type Preset } from '../AppProvider';
 import { achicar, Fotos } from './Fotos';
@@ -72,6 +72,19 @@ export function FormReserva({ reserva: r, preset, recienCreada }: { reserva: Res
   const puedeEditar = r ? can('editar') : true;
   const puedeCobrar = can('cobrar');
   const checkoutReal = bloqueo && salidaCampo ? sumarDias(salidaCampo, 1) : salidaCampo;
+  // Cochera elegida con un auto que ya debía salir y nadie le dio salida: se avisa (no se bloquea:
+  // puede que el auto ya se haya ido y falte registrarlo).
+  const autoSinSalida =
+    !pasillo && cochera && checkin && checkin <= hoy && checkoutReal > hoy && (!r || r.estado === 'activa')
+      ? pendientesDeSalida(reservas, hoy).find((x) => x.id !== r?.id && !x.pasillo && x.cochera === cochera)
+      : undefined;
+  const [liberando, iniciarLiberar] = useTransition();
+  const liberarCochera = () =>
+    autoSinSalida &&
+    iniciarLiberar(async () => {
+      const res = await cambiarEstado({ id: autoSinSalida.id, accion: 'salida' });
+      if (!res.ok) setError(res.error ?? 'No se pudo dar salida.');
+    });
 
   useEffect(() => {
     if (!r) return;
@@ -338,6 +351,19 @@ export function FormReserva({ reserva: r, preset, recienCreada }: { reserva: Res
             ))}
           </select>
         </label>
+        )}
+        {autoSinSalida && (
+          <div className="aviso-sal" role="alert">
+            <span>
+              ⚠ En la cochera {cochera} todavía figura el auto {autoSinSalida.patente || 'sin patente'} ({habTexto(autoSinSalida)}), que debía salir el{' '}
+              {fmtCorta(autoSinSalida.checkout)} y nadie le dio salida. Fijate si ya se fue.
+            </span>
+            {can('salida') && (
+              <button type="button" className="btn" onClick={liberarCochera} disabled={liberando}>
+                {liberando ? 'Guardando…' : 'Ya se fue: darle salida'}
+              </button>
+            )}
+          </div>
         )}
         <label className="cg">
           Valor por noche

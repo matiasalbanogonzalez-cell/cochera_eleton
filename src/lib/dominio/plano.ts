@@ -1,5 +1,5 @@
 import type { Config, Reserva } from '@/lib/types';
-import { esBloqueo, esSuite, esVigente, ocupacion } from './reservas';
+import { esBloqueo, esSuite, esVigente, pendientesDeSalida, presentes } from './reservas';
 import { autosEnPasillo } from './pasillos';
 
 export const PLANO_DEFECTO = 'S/N,1,2,3\n35\n34,6,5,4\n33,7,8,9\n32\n31,16,17,18\n30,21,20,19\n29\n28\n27\n26';
@@ -65,13 +65,15 @@ export interface Resumen {
   enPasillos: number;
   entran: number;
   salen: number;
+  /** Autos que ya debían salir y nadie les dio salida (solo hoy). */
+  pendientes: number;
   saldoPendiente: number;
 }
 
 /** Cifras del día para las tarjetas de arriba y la planilla. */
-export function resumenDelDia(cfg: Config, reservas: Reserva[], dia: string, saldoDe: (r: Reserva) => number): Resumen {
+export function resumenDelDia(cfg: Config, reservas: Reserva[], dia: string, saldoDe: (r: Reserva) => number, hoy?: string): Resumen {
   const sp = cocheras(cfg);
-  const occ = ocupacion(reservas, dia).filter((r) => !r.pasillo);
+  const occ = presentes(reservas, dia, hoy).filter((r) => !r.pasillo);
   const ocupadosIds = new Set(occ.map((r) => r.cochera));
   const fijas = bloqueadasFijas(cfg);
   return {
@@ -80,9 +82,10 @@ export function resumenDelDia(cfg: Config, reservas: Reserva[], dia: string, sal
     ocupadas: occ.filter((r) => !esBloqueo(r) && !esSuite(r)).length,
     reservadasSuite: occ.filter(esSuite).length,
     bloqueadas: sp.filter((c) => fijas.has(c) && !ocupadosIds.has(c)).length + occ.filter(esBloqueo).length,
-    enPasillos: autosEnPasillo(reservas, dia).length,
+    enPasillos: autosEnPasillo(reservas, dia, hoy).length,
     entran: reservas.filter((r) => esVigente(r) && !esBloqueo(r) && r.checkin === dia).length,
     salen: reservas.filter((r) => esVigente(r) && !esBloqueo(r) && !esSuite(r) && r.checkout === dia).length,
+    pendientes: hoy && dia === hoy ? pendientesDeSalida(reservas, hoy).length : 0,
     saldoPendiente: reservas.filter((r) => r.estado === 'activa').reduce((s, r) => s + Math.max(0, saldoDe(r)), 0),
   };
 }

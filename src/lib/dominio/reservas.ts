@@ -28,6 +28,34 @@ export function ocupacion(reservas: Reserva[], dia: string): Reserva[] {
   return reservas.filter((r) => esVigente(r) && r.checkin <= dia && dia < r.checkout);
 }
 
+/**
+ * Autos que ya cumplieron su estadía pero nadie les dio salida: físicamente siguen en la cochera
+ * (el checkout del hotel es entre las 10 y las 13 hs). Siguen apareciendo hasta que alguien les da salida.
+ */
+export function pendientesDeSalida(reservas: Reserva[], hoy: string): Reserva[] {
+  return reservas.filter((r) => r.estado === 'activa' && esAuto(r) && r.checkout <= hoy);
+}
+
+export type EstadoSalida = 'sale_hoy' | 'demorado' | 'vencido';
+
+/** sale_hoy: hoy es el checkout y todavía no pasó la hora límite · demorado: ya pasó · vencido: el checkout fue otro día. */
+export function estadoSalida(r: Pick<Reserva, 'estado' | 'tipo' | 'checkout'>, hoy: string, hora: string, limite: string): EstadoSalida | null {
+  if (r.estado !== 'activa' || !esAuto(r) || r.checkout > hoy) return null;
+  if (r.checkout < hoy) return 'vencido';
+  return hora >= limite ? 'demorado' : 'sale_hoy';
+}
+
+/**
+ * Lo que está en la cochera el día dado: las noches ocupadas y, si el día es hoy,
+ * también los autos que todavía no salieron (van primero: son los que están físicamente).
+ */
+export function presentes(reservas: Reserva[], dia: string, hoy?: string): Reserva[] {
+  const occ = ocupacion(reservas, dia);
+  if (!hoy || dia !== hoy) return occ;
+  const ids = new Set(occ.map((r) => r.id));
+  return [...pendientesDeSalida(reservas, hoy).filter((r) => !ids.has(r.id)), ...occ];
+}
+
 /** Reservas que ya usan esa cochera en noches que se superponen con [a, b). */
 export function conflictos(reservas: Reserva[], cochera: string | null, a: string, b: string, excluirId?: string | null) {
   if (!cochera) return [];

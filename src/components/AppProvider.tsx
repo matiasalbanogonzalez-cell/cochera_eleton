@@ -5,6 +5,9 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { puede } from '@/lib/dominio/permisos';
 import { todosLosLugares } from '@/lib/dominio/plano';
+import { estadoSalida, type EstadoSalida } from '@/lib/dominio/reservas';
+import { ZONA_HORARIA } from '@/lib/zona';
+import { useAhora } from '@/lib/useAhora';
 import type { Datos, PasilloId, Permiso, Reserva, Sesion, Tipo } from '@/lib/types';
 
 export interface Preset {
@@ -43,7 +46,14 @@ interface Ctx {
   cerrarReserva: () => void;
   nota: string;
   setNota: (t: string) => void;
+  /** Hora actual del hotel (HH:MM), se actualiza sola. */
+  hora: string;
+  /** Si el auto ya debía salir y nadie le dio salida: sale_hoy, demorado o vencido. */
+  estadoSalidaDe: (r: Reserva) => EstadoSalida | null;
 }
+
+const horaDelHotel = (ms: number) =>
+  new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_HORARIA, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms);
 
 const AppContext = createContext<Ctx | null>(null);
 
@@ -74,6 +84,7 @@ export function AppProvider({ sesion, datos, hoy, children }: { sesion: Sesion; 
     if (!t && !aviso) setAvisoAreaCerrado(true);
     setAviso(t);
   };
+  const hora = horaDelHotel(useAhora(30_000));
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Tiempo real: cuando otro dispositivo cambia algo, se vuelve a pedir la página al servidor.
@@ -120,6 +131,8 @@ export function AppProvider({ sesion, datos, hoy, children }: { sesion: Sesion; 
     cerrarReserva: () => setForm(null),
     nota,
     setNota,
+    hora,
+    estadoSalidaDe: (r) => estadoSalida(r, hoy, hora, datos.config.hora_salida || '13:00'),
   };
   return <AppContext.Provider value={valor}>{children}</AppContext.Provider>;
 }
