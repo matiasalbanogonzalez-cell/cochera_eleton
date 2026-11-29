@@ -57,7 +57,8 @@ export function FormReserva({ reserva: r, preset, recienCreada }: { reserva: Res
   const [fotosNuevas, setFotosNuevas] = useState<FotoNueva[]>([]);
   const [pagos, setPagos] = useState<PagoForm[]>(r?.pagos ?? []);
   const [quitados, setQuitados] = useState<string[]>([]);
-  const [montoNuevo, setMontoNuevo] = useState('');
+  // null = nadie escribió un monto: el campo muestra el saldo pendiente (y lo sigue si cambian fechas o tarifa).
+  const [montoManual, setMontoManual] = useState<string | null>(null);
   const [medioNuevo, setMedioNuevo] = useState<Medio>('Efectivo');
   const [error, setError] = useState('');
   const [pista, setPista] = useState('');
@@ -161,6 +162,7 @@ export function FormReserva({ reserva: r, preset, recienCreada }: { reserva: Res
   const valorTotal = total(calc);
   const abonado = pagos.reduce((a, p) => a + (+p.monto || 0), 0);
   const saldoPend = valorTotal - abonado;
+  const montoNuevo = montoManual ?? (saldoPend > 0 ? String(saldoPend) : '');
 
   const pagosNuevos = () => pagos.filter((p) => !p.id).map((p) => ({ monto: p.monto, medio: p.medio as Medio }));
 
@@ -235,7 +237,7 @@ export function FormReserva({ reserva: r, preset, recienCreada }: { reserva: Res
     const m = +montoNuevo;
     if (m > 0) {
       setPagos([...pagos, { monto: m, medio: medioNuevo }]);
-      setMontoNuevo('');
+      setMontoManual(null);
     }
   };
   const quitarPago = (i: number) => {
@@ -395,12 +397,12 @@ export function FormReserva({ reserva: r, preset, recienCreada }: { reserva: Res
           )}
           {puedeCobrar && (
             <div className="payadd">
-              <input type="number" placeholder="Monto" min={0} inputMode="numeric" value={montoNuevo} onChange={(e) => setMontoNuevo(e.target.value)} aria-label="Monto" />
+              <input type="number" placeholder="Monto" min={0} inputMode="numeric" value={montoNuevo} onChange={(e) => setMontoManual(e.target.value)} aria-label="Monto" />
               <select value={medioNuevo} onChange={(e) => setMedioNuevo(e.target.value as Medio)} aria-label="Medio de pago">
                 {MEDIOS.map((m) => <option key={m}>{m}</option>)}
               </select>
               <button type="button" className="btn" onClick={agregarPago}>Agregar pago</button>
-              <button type="button" className="btn" onClick={() => saldoPend > 0 && setMontoNuevo(String(saldoPend))}>Cobrar saldo</button>
+              <button type="button" className="btn" onClick={() => setMontoManual(null)}>Cobrar saldo</button>
             </div>
           )}
         </div>
