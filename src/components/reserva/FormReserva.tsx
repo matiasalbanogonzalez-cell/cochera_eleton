@@ -62,6 +62,8 @@ export function FormReserva({ reserva: r, preset, recienCreada }: { reserva: Res
   const [medioNuevo, setMedioNuevo] = useState<Medio>('Efectivo');
   const [error, setError] = useState('');
   const [pista, setPista] = useState('');
+  // "Sin cargo" puesto solo por escribir una suite (168, 175): si la habitación cambia, se vuelve a "Con cargo".
+  const [sinCargoPorSuite, setSinCargoPorSuite] = useState(() => r?.tipo === 'sin_cargo' && suites.includes((r.hab ?? '').trim()));
   const [llegando, setLlegando] = useState(false);
   const [borrarArmado, setBorrarArmado] = useState(false);
   const [historial, setHistorial] = useState<Auditoria[] | null>(null);
@@ -109,9 +111,15 @@ export function FormReserva({ reserva: r, preset, recienCreada }: { reserva: Res
   const cambiarHab = (v: string) => {
     const limpio = v.replace(/[^0-9 /-]/g, '');
     setHab(limpio);
-    if (suites.includes(limpio.trim()) && tipo === 'normal') {
+    const esSuiteHab = suites.includes(limpio.trim());
+    if (esSuiteHab && tipo === 'normal') {
       setTipo('sin_cargo');
+      setSinCargoPorSuite(true);
       setPista('Suite presidencial: la cochera está incluida, se carga sin cargo.');
+    } else if (!esSuiteHab && sinCargoPorSuite && tipo === 'sin_cargo') {
+      setTipo('normal');
+      setSinCargoPorSuite(false);
+      setPista('');
     }
   };
 
@@ -294,7 +302,7 @@ export function FormReserva({ reserva: r, preset, recienCreada }: { reserva: Res
         {mostrarTipos && tiposDisponibles.length > 1 && (
           <div className="seg" role="group" aria-label="Tipo">
             {tiposDisponibles.map(([k, l]) => (
-              <button type="button" key={k} data-tipo={k} aria-pressed={k === tipo} disabled={ed} onClick={() => setTipo(k)}>
+              <button type="button" key={k} data-tipo={k} aria-pressed={k === tipo} disabled={ed} onClick={() => (setSinCargoPorSuite(false), setTipo(k))}>
                 {l}
               </button>
             ))}
