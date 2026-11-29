@@ -308,3 +308,38 @@ a.mi{text-decoration:none}
 @media (max-width:600px){.zona.vert .zona-in{inset:3px}}
 .zona .ps{z-index:1}.zona .ps.drag{z-index:5}
 .zona-t,.zona-h,.ent{z-index:0;opacity:.85}
+
+/* ===== Autos que ya debían salir y nadie les dio salida ===== */
+:root{--sal:#d97706;--sal-bg:#fff1dc;--dem:#d92d20;--dem-bg:#fde4e1;--ven-bg:#fbcfca}
+.stall.sal-sale_hoy{background:var(--sal-bg);box-shadow:inset 0 0 0 2px var(--sal)}.stall.sal-sale_hoy::before{background:var(--sal)}
+.stall.sal-demorado{background:var(--dem-bg);box-shadow:inset 0 0 0 2px var(--dem);animation:latido 1.6s ease-in-out infinite}.stall.sal-demorado::before{background:var(--dem)}
+.stall.sal-vencido{background:repeating-linear-gradient(135deg,var(--ven-bg) 0 10px,var(--dem-bg) 10px 20px);box-shadow:inset 0 0 0 3px var(--dem);animation:latido 1.6s ease-in-out infinite}.stall.sal-vencido::before{background:var(--dem)}
+.stall[class*=sal-]{cursor:pointer}
+@keyframes latido{50%{box-shadow:inset 0 0 0 3px transparent}}
+.salt{font:700 clamp(11px,1.9vw,13px)/1.15 "Source Sans 3",sans-serif;text-transform:uppercase;letter-spacing:.3px;color:var(--sal);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sal-demorado .salt,.sal-vencido .salt{color:var(--dem)}
+.salbtn{position:absolute;left:9px;bottom:3px;height:24px;padding:0 9px;border-radius:6px;border:0;background:var(--sal);color:#fff;font:700 13px/1 "Source Sans 3",sans-serif;white-space:nowrap;z-index:2}
+.sal-demorado .salbtn,.sal-vencido .salbtn{background:var(--dem)}
+.salbtn.conf{background:#16202c;outline:2px solid #fff}
+.salbtn:disabled{opacity:.7}
+.real .stall[class*=sal-] .sm{white-space:normal;font-size:12px;line-height:1.1}
+.dot.dsal{background:var(--sal-bg);border:2px solid var(--sal)}
+.dot.dven{background:var(--dem-bg);border:2px solid var(--dem)}
+.pill.venc,.pill.dem{background:var(--dem-bg);color:var(--dem);margin-right:6px;white-space:nowrap}
+.ps.sal-sale_hoy{border-color:var(--sal);background:#fde7c3}
+.ps.sal-demorado,.ps.sal-vencido{border-color:var(--dem);background:var(--dem-bg);animation:latido-ps 1.6s ease-in-out infinite}
+@keyframes latido-ps{50%{box-shadow:0 0 0 3px rgba(217,45,32,.35)}}
+.psal{font-weight:800;text-transform:uppercase;font-size:11.5px;color:var(--sal)}
+.sal-demorado .psal,.sal-vencido .psal{color:var(--dem)}
+.aviso-sal{grid-column:1/-1;background:var(--dem-bg);border:1px solid #f3b4ad;color:#7a1810;border-radius:8px;padding:10px 12px;font-size:14.5px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.aviso-sal span{flex:1 1 240px}
+:root[data-modo=oscuro]{--sal:#f0a640;--sal-bg:#33240c;--dem:#ff7a6b;--dem-bg:#3a1714;--ven-bg:#4a1a16}
+:root[data-modo=oscuro] .ps.sal-sale_hoy{background:#3d2c0f}
+:root[data-modo=oscuro] .salbtn{color:#16202c}
+:root[data-modo=oscuro] .salbtn.conf{background:#fff;color:#16202c}
+:root[data-modo=oscuro] .aviso-sal{border-color:#6b2a24;color:#ffc9c2}
+@media(max-width:600px){.salbtn{left:4px;height:24px;padding:0 6px;font-size:12px}.real .stall[class*=sal-] .nm,.real .stall[class*=sal-] .sm{display:none}}
+@media(prefers-reduced-motion:reduce){.stall.sal-demorado,.stall.sal-vencido,.ps.sal-demorado,.ps.sal-vencido{animation:none}}
+:root[data-modo=oscuro] .stall.sal-sale_hoy:hover{background:var(--sal-bg)}
+:root[data-modo=oscuro] .stall.sal-demorado:hover{background:var(--dem-bg)}
+:root[data-modo=oscuro] .ps.sal-demorado,:root[data-modo=oscuro] .ps.sal-vencido{background:var(--dem-bg)}

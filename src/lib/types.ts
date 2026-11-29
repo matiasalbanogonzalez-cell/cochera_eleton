@@ -119,6 +119,8 @@ export interface Config {
   plano: string;
   reservadas: string;
   suites: string;
+  /** Hora límite de salida del día del checkout (HH:MM). Después, el auto figura como demorado. */
+  hora_salida: string;
 }
 
 export interface Auditoria {

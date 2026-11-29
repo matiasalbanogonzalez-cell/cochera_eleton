@@ -83,7 +83,7 @@ export async function getDatos(historialCompleto = false): Promise<Datos> {
 
   const [res, cfg, areas, perfiles] = await Promise.all([
     consulta,
-    supabase.from('config').select('tarifa, plano, reservadas, suites').eq('id', 1).maybeSingle(),
+    supabase.from('config').select('*').eq('id', 1).maybeSingle(),
     supabase.from('areas').select('nombre, permisos').order('nombre'),
     supabase.from('perfiles').select('id, nombre, email, area, activo').order('nombre'),
   ]);
@@ -95,6 +95,7 @@ export async function getDatos(historialCompleto = false): Promise<Datos> {
       plano: c?.plano || PLANO_DEFECTO,
       reservadas: c?.reservadas ?? '',
       suites: c?.suites ?? '168, 175',
+      hora_salida: /^\d{2}:\d{2}$/.test(c?.hora_salida ?? '') ? c!.hora_salida : '13:00',
     },
     areas: (areas.data as Area[]) ?? [],
     perfiles: (perfiles.data as Perfil[]) ?? [],

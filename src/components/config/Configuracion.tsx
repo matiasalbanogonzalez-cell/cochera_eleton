@@ -13,6 +13,7 @@ export function Configuracion() {
   const c = datos.config;
   const [tarifa, setTarifa] = useState(String(c.tarifa));
   const [suites, setSuites] = useState(c.suites);
+  const [horaSalida, setHoraSalida] = useState(c.hora_salida);
   const [plano, setPlano] = useState(c.plano);
   const [reservadas, setReservadas] = useState(c.reservadas);
   const [msg, setMsg] = useState<{ ajustes?: string; plano?: string }>({});
@@ -21,7 +22,7 @@ export function Configuracion() {
   const guardar = (donde: 'ajustes' | 'plano') =>
     iniciar(async () => {
       setMsg({});
-      const res = await guardarAjustes({ tarifa: +tarifa || 25000, plano: plano.trim(), reservadas: reservadas.trim(), suites: suites.trim() });
+      const res = await guardarAjustes({ tarifa: +tarifa || 25000, plano: plano.trim(), reservadas: reservadas.trim(), suites: suites.trim(), hora_salida: horaSalida || '13:00' });
       setMsg({ [donde]: res.ok ? 'Guardado.' : res.error });
     });
 
@@ -34,7 +35,7 @@ export function Configuracion() {
       {!admin && <p className="note">Solo Administración puede cambiar los ajustes, el plano y los roles.</p>}
       <div className={`set${pendiente ? ' cargando' : ''}`}>
         <div className="card">
-          <h3>Tarifa y suites</h3>
+          <h3>Tarifa, suites y salida</h3>
           <label>
             Valor por noche ($)
             <input type="number" min={0} step={500} inputMode="numeric" value={tarifa} onChange={(e) => setTarifa(e.target.value)} disabled={!admin} />
@@ -43,6 +44,11 @@ export function Configuracion() {
             Suites presidenciales (cochera incluida sin cargo)
             <input value={suites} onChange={(e) => setSuites(e.target.value)} placeholder="Ej: 168, 175" disabled={!admin} />
           </label>
+          <label>
+            Hora límite de salida (checkout)
+            <input type="time" value={horaSalida} onChange={(e) => setHoraSalida(e.target.value)} disabled={!admin} />
+          </label>
+          <p className="empty">El día del checkout el auto figura como &quot;Sale hoy&quot;; pasada esta hora, como &quot;Demorado&quot;, hasta que alguien le da salida.</p>
           <button className="btn y" onClick={() => guardar('ajustes')} disabled={!admin}>Guardar ajustes</button>
           <p className="empty">{msg.ajustes}</p>
         </div>

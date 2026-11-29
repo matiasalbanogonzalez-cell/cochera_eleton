@@ -1,4 +1,5 @@
 import type { PasilloId, Reserva } from '@/lib/types';
+import { presentes } from './reservas';
 
 /**
  * Pasillos de la cochera. En temporada alta el valet estaciona autos ahí.
@@ -19,9 +20,8 @@ export const nombrePasillo = (id?: string | null) => PASILLOS.find((p) => p.id =
 /** PC-1, P1-2… (los "P1", "P2" sueltos son de la versión anterior). */
 export const esCodigoPasillo = (c?: string | null) => /^P(C|\d)-\d+$/.test(c ?? '') || /^P\d+$/.test(c ?? '');
 
-/** Autos en pasillos la noche del día dado. */
-export const autosEnPasillo = (reservas: Reserva[], dia: string) =>
-  reservas.filter((r) => r.pasillo && r.estado !== 'cancelada' && r.checkin <= dia && dia < r.checkout);
+/** Autos en pasillos la noche del día dado (con `hoy`, también los que todavía no salieron). */
+export const autosEnPasillo = (reservas: Reserva[], dia: string, hoy?: string) => presentes(reservas, dia, hoy).filter((r) => r.pasillo);
 
 /** Primer código libre del pasillo para esas fechas (P1-1, P1-2…). */
 export function siguienteCodigo(id: PasilloId, ocupados: Pick<Reserva, 'cochera' | 'checkin' | 'checkout' | 'estado'>[], checkin: string, checkout: string): string {

@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { moverEnPasillo } from '@/app/actions/pasillo';
 import { acomodar, altoNecesario, desdePx, lugarLibre, pasilloInfo, posicionPx, type Medidas, type Punto } from '@/lib/dominio/pasillos';
+import { fmtCorta } from '@/lib/dominio/fechas';
 import { tieneNotas } from '@/lib/dominio/reservas';
 import type { PasilloId, Reserva } from '@/lib/types';
 import { useApp } from '../AppProvider';
@@ -38,7 +39,7 @@ interface Arrastre {
  * Los autos se pueden arrastrar (en celular, manteniendo apretado) y no se enciman.
  */
 export function ZonaPasillo({ id, autos, className = '', entradas = false }: { id: PasilloId; autos: Reserva[]; className?: string; entradas?: boolean }) {
-  const { abrirReserva, form, setNota } = useApp();
+  const { abrirReserva, form, setNota, estadoSalidaDe, datos } = useApp();
   const info = pasilloInfo(id);
   const interior = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(0);
@@ -214,11 +215,12 @@ export function ZonaPasillo({ id, autos, className = '', entradas = false }: { i
       <div ref={interior} className="zona-in" style={info.vertical ? { minHeight: alto } : undefined}>
         {puestos.map((a) => {
           const d = arrastre?.id === a.id ? arrastre : null;
+          const sal = estadoSalidaDe(a);
           return (
             <button
               key={a.id}
               type="button"
-              className={`ps${d ? ' drag' : ''}`}
+              className={`ps${d ? ' drag' : ''}${sal ? ` sal-${sal}` : ''}`}
               style={{ left: a.left, top: a.top, width: m.w, height: m.h, transform: d ? `translate(${d.dx}px, ${d.dy}px)` : undefined }}
               onPointerDown={(e) => empezar(e, a)}
               onClick={() => abrir(a)}
@@ -233,7 +235,11 @@ export function ZonaPasillo({ id, autos, className = '', entradas = false }: { i
                 </span>
                 <span className="phab">{a.hab ? <><small>Hab</small>{a.hab}</> : <small>No aloj.</small>}</span>
               </span>
-              <span className="pnom">{a.nombre}</span>
+              {sal ? (
+                <span className="pnom psal">{sal === 'sale_hoy' ? `Sale hoy · ${datos.config.hora_salida}` : sal === 'demorado' ? 'Demorado' : `Vencido ${fmtCorta(a.checkout)}`}</span>
+              ) : (
+                <span className="pnom">{a.nombre}</span>
+              )}
               <span className="pcod">{a.cochera}</span>
             </button>
           );

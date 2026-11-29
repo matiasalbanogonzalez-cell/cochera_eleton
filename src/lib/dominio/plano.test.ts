@@ -3,7 +3,7 @@ import type { Config, Reserva } from '@/lib/types';
 import { cocheras, distribucionReal, parsearPlano, PLANO_DEFECTO, resumenDelDia, suites } from './plano';
 import { saldo } from './reservas';
 
-const cfg: Config = { tarifa: 25000, plano: 'S/N,1,2,3\n35\n34,.,5,4', reservadas: '26, 27', suites: '168, 175' };
+const cfg: Config = { tarifa: 25000, plano: 'S/N,1,2,3\n35\n34,.,5,4', reservadas: '26, 27', suites: '168, 175', hora_salida: '13:00' };
 const r = (p: Partial<Reserva>): Reserva => ({
   id: 'x', hab: '', nombre: 'X', patente: '', vehiculo: '', cochera: '1', checkin: '2026-12-01', checkout: '2026-12-03',
   tarifa: 25000, estado: 'activa', tipo: 'normal', checkout_previsto: null, salida: null, obs: '', creado_por: null, creado: '', pasillo: null, pos_x: null, pos_y: null, pagos: [], notas: [], fotos: 0, ...p,
