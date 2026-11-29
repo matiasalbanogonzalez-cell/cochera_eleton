@@ -59,7 +59,21 @@ export function AppProvider({ sesion, datos, hoy, children }: { sesion: Sesion; 
   const router = useRouter();
   const [dia, setDia] = useState(hoy);
   const [form, setForm] = useState<FormAbierto | null>(null);
-  const [nota, setNota] = useState(sesion.perfil?.area ? '' : 'Tu usuario todavía no tiene un área asignada. Pedile a Administración que te asigne una.');
+  const [aviso, setAviso] = useState('');
+  const [avisoAreaCerrado, setAvisoAreaCerrado] = useState(false);
+  // Se calcula en cada render (no se congela al montar): si Administración asigna el área,
+  // el tiempo real refresca la sesión y el cartel desaparece solo.
+  const sinArea = !sesion.perfil?.area || !sesion.perfil?.activo;
+  const avisoArea = sinArea && !avisoAreaCerrado
+    ? (sesion.perfil?.activo === false
+        ? 'Tu usuario está desactivado. Pedile a Administración que lo vuelva a activar.'
+        : 'Tu usuario todavía no tiene un área asignada. Pedile a Administración que te asigne una.')
+    : '';
+  const nota = aviso || avisoArea;
+  const setNota = (t: string) => {
+    if (!t && !aviso) setAvisoAreaCerrado(true);
+    setAviso(t);
+  };
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Tiempo real: cuando otro dispositivo cambia algo, se vuelve a pedir la página al servidor.
