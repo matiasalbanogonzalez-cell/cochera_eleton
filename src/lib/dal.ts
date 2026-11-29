@@ -54,6 +54,8 @@ export const getSesion = cache(async (): Promise<Sesion | null> => {
     supabase.from('perfiles').select('id, nombre, email, area, activo').eq('id', claims.sub).maybeSingle(),
     supabase.from('areas').select('nombre, permisos'),
   ]);
+  if (perfilRes.error) console.error('[sesion] No se pudo leer el perfil', claims.sub, perfilRes.error);
+  else if (!perfilRes.data) console.error('[sesion] No hay fila en perfiles para el usuario', claims.sub, claims.email);
   const perfil = (perfilRes.data as Perfil | null) ?? null;
   return {
     userId: claims.sub,
