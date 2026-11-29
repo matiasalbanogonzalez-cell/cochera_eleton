@@ -276,7 +276,17 @@ a.mi{text-decoration:none}
 .lightbox img{max-width:100%;max-height:82vh;border-radius:6px}
 .lightbox p{color:#fff;margin:0;font-size:14px;text-align:center}
 .ok-msg{grid-column:1/-1;background:#e8f6ee;border:1px solid #b7e2c8;color:#17633a;border-radius:8px;padding:8px 10px;font-size:14px}
-:root[data-modo=oscuro] .real,:root[data-modo=oscuro] .ppat{background:var(--panel)}
+:root[data-modo=oscuro] .real{background:var(--panel)}
+/* Las patentes quedan como chapa real (blanca, letras negras) también en modo oscuro */
+:root[data-modo=oscuro] .ppat,:root[data-modo=oscuro] .plate{background:#fff;color:#111}
+:root[data-modo=oscuro] .phab small{color:#c4b5fd}
+:root[data-modo=oscuro] .zona{border-color:#7c6bc4}
+:root[data-modo=oscuro] .zona-t{color:#c4b5fd}
+:root[data-modo=oscuro] .zona-h{color:#a99bdc}
+:root[data-modo=oscuro] .ps{border-color:#8b74e0}
+:root[data-modo=oscuro] .ps.tmp{color:#c4b5fd}
+:root[data-modo=oscuro] .ok-msg{background:#13291c;border-color:#2b5c3d;color:#8fe0ad}
+:root[data-modo=oscuro] .thumb{background:#1c232b}
 :root[data-modo=oscuro] .nt{background:#2b2814;border-color:#5a4f1e}
 :root[data-modo=oscuro] .ps{background:#2f2650;color:var(--ink)}
 :root[data-modo=oscuro] .ps.tmp{background:var(--panel)}
